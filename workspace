@@ -1,0 +1,48 @@
+import pandas as pd
+
+# 1 y 2. Preparar el entorno e importar librerías ya realizados
+
+# 3. Cargar los datos utilizando rutas absolutas
+df_eventos = pd.read_csv('/workspace/eventos.csv')
+df_aficionados = pd.read_csv('/workspace/aficionados.csv')
+df_promociones = pd.read_csv('/workspace/promociones.csv')
+
+# 4. Limpieza de datos: Eliminar filas con valores nulos
+df_eventos = df_eventos.dropna()
+df_aficionados = df_aficionados.dropna()
+df_promociones = df_promociones.dropna()
+
+# 5. Combinación de los DataFrames utilizando 'id_evento'
+# Combinamos primero eventos con aficionados y luego el resultado con promociones
+df_combinado = pd.merge(df_eventos, df_aficionados, on='id_evento', how='inner')
+df_final = pd.merge(df_combinado, df_promociones, on='id_evento', how='inner')
+
+# 6. Responder a las preguntas de negocio
+
+# ¿Cuál es el evento con mayor asistencia total?
+# Buscamos el nombre del evento que corresponde al valor máximo de asistencia
+evento_max_asistencia = df_final.loc[df_final['asistentes_totales'].idxmax(), 'nombre_evento']
+print(f"1. Evento con mayor asistencia total: {evento_max_asistencia}")
+
+# ¿Qué rango de edad asiste más frecuentemente a los eventos?
+# Definimos los bins para los rangos de edad y usamos pd.cut
+bins = [0, 18, 30, 45, 60, 100]
+labels = ['0-18', '19-30', '31-45', '46-60', '60+']
+df_final['rango_edad'] = pd.cut(df_final['edad'], bins=bins, labels=labels)
+rango_frecuente = df_final['rango_edad'].value_counts().idxmax()
+print(f"2. Rango de edad más frecuente: {rango_frecuente}")
+
+# ¿Qué medio publicitario ha generado mayor impacto en términos de asistencia?
+# Creamos la columna impacto_promoción (asistentes / presupuesto)
+df_final['impacto_promocion'] = df_final['asistentes_totales'] / df_final['presupuesto']
+medio_mayor_impacto = df_final.groupby('medio_publicitario')['impacto_promocion'].mean().idxmax()
+print(f"3. Medio publicitario con mayor impacto: {medio_mayor_impacto}")
+
+# ¿Cuál es la ubicación de residencia que más aficionados aporta a los eventos?
+ubicacion_mas_aficionados = df_final.groupby('lugar_residencia').size().idxmax()
+print(f"4. Ubicación que más aficionados aporta: {ubicacion_mas_aficionados}")
+
+# 7. Exportación de los resultados
+# Guardamos el DataFrame con el análisis en la ruta absoluta especificada
+df_final.to_csv('/workspace/reporte_eventos.csv', index=False)
+print("\nEl archivo 'reporte_eventos.csv' ha sido exportado correctamente en /workspace.")
